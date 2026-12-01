@@ -203,6 +203,7 @@ function enumerate_structures(parent::ParentLattice{D}, sites::Sites{D};
     # behavior); Regime C may return a freshly-built filtered ParentLattice.
     # The user's original `parent` is never mutated.
     parent_eff = _effective_parent(parent, sites)
+    _check_primitive(parent_eff)
 
     # ---- Enumeration resource check (chunk 7.5) ----
     if !skip_resource_check
@@ -481,6 +482,34 @@ end
 _dset_perm_preserves_classes(π::AbstractVector{<:Integer},
                              classes::AbstractVector{<:Integer}) =
     all(classes[π[i]] == classes[i] for i in eachindex(π))
+
+# ------------------------------------------------------------------------------
+# Primitive-cell check (30 Nov 2026).
+#
+# The enumeration assumes the parent's basis `A` generates the full group of
+# translations of the (labeled) multilattice (Hart and Forcade 2009, Appendix).
+# If the label-respecting space group contains a pure translation (R = I) by a
+# vector that is not a lattice vector, the user has entered a supercell of a
+# smaller cell, for example fcc as a 4-site simple cubic cell. The
+# superperiodicity test then sees only the supercell's translations, and every
+# count includes structures from the smaller cell again (fcc entered as simple
+# cubic gives 3 and 49 binary structures for 4 and 8 sites instead of 2 and 37).
+# We check the effective parent, so a geometrically non-primitive dset whose
+# sites carry different allowed_labels (rocksalt-like sublattices) is accepted.
+# ------------------------------------------------------------------------------
+function _check_primitive(parent_eff::ParentLattice{D}; tol::Real = 1e-6) where D
+    for op in parent_eff.space_group
+        op.R == I || continue
+        all(abs(x - round(x)) < tol for x in op.t) && continue
+        throw(ArgumentError(
+            "the parent cell is not primitive: the multilattice is unchanged by " *
+            "the translation $(op.t) (fractional coordinates), which is not a " *
+            "lattice vector of the basis. Enumerating on this cell would count " *
+            "structures of the smaller cell again. Enter the primitive cell " *
+            "instead (for fcc, A = [0 0.5 0.5; 0.5 0 0.5; 0.5 0.5 0] with one site)."))
+    end
+    return nothing
+end
 
 function _effective_parent(parent::ParentLattice{D}, sites::Sites{D}) where D
     # Regime A: only one dset position; nothing to filter, every op trivially
@@ -775,6 +804,7 @@ function count_inequivalent(parent::ParentLattice{D}, sites::Sites{D};
     # Chunk 6.5c: label-equivalence-aware effective parent. No-op for Regime
     # A/B (returns the user's parent verbatim); filters for Regime C.
     parent_eff = _effective_parent(parent, sites)
+    _check_primitive(parent_eff)
     n_D = ndset(parent_eff)
 
     # Heterogeneous `Sites` need the label-restricted Pólya counts: the scalar-`k`
@@ -937,6 +967,7 @@ function estimate_cost(parent::ParentLattice{D}, sites::Sites{D};
     # Chunk 6.5c: same label-equivalence-aware effective parent that
     # `enumerate(...)` uses. No-op for Regime A/B.
     parent_eff = _effective_parent(parent, sites)
+    _check_primitive(parent_eff)
 
     # Track whether :auto routed an unrestricted request through a synthetic
     # full-range ConcentrationRange (v0.3 default — see enumerate's :auto block).

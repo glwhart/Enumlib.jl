@@ -57,8 +57,9 @@ const HCP  = (a = 1.0; c = sqrt(8/3); [a -a/2 0.0; 0.0 a*sqrt(3)/2 0.0; 0.0 0.0 
                 [(n,n,nothing,[4,11,52,290][n]) for n in 1:4]),
             ("half-Heusler", FCC2, [[0.0,0,0],[0.25,0.25,0.25],[0.75,0.75,0.75]], [[0,1],[2],[2]],
                 [(n,n,nothing,[2,2,6,19,28][n]) for n in 1:5]),
-            ("full-Heusler", FCC2, [[0.0,0,0],[0.25,0.25,0.25],[0.5,0.5,0.5],[0.75,0.75,0.75]],
-                [[2],[0,1],[2],[0,1]], [(n,n,nothing,[3,7,30,156][n]) for n in 1:4]),
+            # full-Heusler with Y = Z = {2} used to be here (Fortran 3, 7, 30, 156). That
+            # labeled cell is twice its primitive cell, so those counts include smaller-cell
+            # structures again; it is now rejected (see the testset after this loop).
             ("perovskite", SC, [[0.0,0,0],[0.5,0.5,0.5],[0.5,0.5,0.0],[0.5,0.0,0.5],[0.0,0.5,0.5]],
                 [[0,1],[2,3],[4],[4],[4]], [(n,n,nothing,[4,15,48,301][n]) for n in 1:4]),
             # Multilattice AND multinary (>2 species) — closes the coverage gap probed
@@ -82,6 +83,12 @@ const HCP  = (a = 1.0; c = sqrt(8/3); [a -a/2 0.0; 0.0 a*sqrt(3)/2 0.0; 0.0 0.0 
                     @test _polya(inp) == ref     # bin/polya.jl path
                 end
             end
+        end
+        @testset "full-Heusler with Y = Z rejected (cell not primitive)" begin
+            inp = _readsen(_sen(; A = FCC2,
+                                dset = [[0.0,0,0],[0.25,0.25,0.25],[0.5,0.5,0.5],[0.75,0.75,0.75]],
+                                labels = [[2],[0,1],[2],[0,1]], nmin = 1, nmax = 1, conc = nothing))
+            @test_throws ArgumentError _count(inp)
         end
     end
 
