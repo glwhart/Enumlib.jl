@@ -69,7 +69,7 @@ ERROR: ArgumentError: the parent cell is not primitive: the multilattice is unch
 
 **Why this matters.** Enumlib takes the cell you enter as the smallest repeating unit of the crystal, and at each size it lists only the structures that don't fit in a smaller cell. With the cube as the parent, that rule fails in two ways.
 
-- Structures with smaller cells come back as new ones. If Enumlib accepted the cube, it would list five binary structures at four sites: all 0, all 1, L1₀, and L1₂ with either label in the majority. Only the two L1₂ structures need four sites. The primitive cell lists the pure elements at one site and L1₀ at two.
+- Structures with smaller cells come back as new ones. If Enumlib accepted the cube, it would list five binary structures at four sites: all 0, all 1, L1₀, and L1₂ with either label in the majority. Only the two L1₂ structures actually need all four sites. The other structures only need one or two sites. The primitive cell lists the pure elements at one site and L1₀ at two.
 - Every structure built on the cube has a multiple of four sites in its cell. A structure whose smallest cell has three sites would first appear at twelve sites.
 
 To enumerate fcc, enter the one-site primitive cell from the top of this page.
