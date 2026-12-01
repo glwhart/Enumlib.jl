@@ -26,7 +26,7 @@ julia> length(space_group(p))    # 48 ops (Pm-3m point group of FCC)
 48
 ```
 
-## Multilattice (HCP, diamond, perovskite, …)
+## Multilattice (HCP, zincblende, perovskite, …)
 
 Pass the basis plus a dset of basis-site fractional positions:
 
