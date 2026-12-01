@@ -16,12 +16,18 @@ using Enumlib
     @test_throws ArgumentError count_inequivalent(p_sc, s_sc; supercells = VolumeRange(1:2))
     @test_throws ArgumentError estimate_cost(p_sc, s_sc; supercells = VolumeRange(1:2))
 
-    # The primitive fcc cell is accepted and gives the right counts (2 and 37 at
-    # 4 and 8 sites are what the 4-site cubic cell should have given).
+    # The primitive fcc cell is accepted. Of the structures it lists at 4 and 8
+    # sites, 2 and 37 have cells whose vectors are all lattice vectors of the cube.
+    # Those are the structures the cube should have listed at 4 and 8 sites; with
+    # no check it listed 5 and 49, the extras having smaller cells.
     A_fcc = [0.0 0.5 0.5; 0.5 0.0 0.5; 0.5 0.5 0.0]
     p_fcc = ParentLattice(A_fcc)
     s_fcc = Sites([Site([0.0, 0.0, 0.0], [0, 1])])
-    @test count_inequivalent(p_fcc, s_fcc; supercells = VolumeRange(1:1)) == 2
+    in_cube(sc) = (M = A_fcc * sc.hnf.matrix; all(abs.(M .- round.(M)) .< 1e-9))
+    for (n, expected) in ((4, 2), (8, 37))
+        e = enumerate_structures(p_fcc, s_fcc; supercells = VolumeRange(n:n))
+        @test count(s -> in_cube(e.supercells[s.supercell_id]), e.structures) == expected
+    end
 
     # Rocksalt-like geometry: fcc with sites at 0 and (1/2, 1/2, 1/2). With the
     # same allowed labels on both sites the translation (1/2, 1/2, 1/2) is a
