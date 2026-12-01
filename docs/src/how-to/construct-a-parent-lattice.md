@@ -78,7 +78,7 @@ To enumerate fcc, enter the one-site primitive cell from the top of this page.
 
 1. Each dset position is adjusted to be in between 0 and 1: wrapped into `[0,1)^D` via `mod(·, 1)`.
 2. For lattices with only one atomic site ("Bravais" lattices), the lone dset entry is automatically shifted to the origin so the space group doesn't carry "artificial" translations from the user's choice of origin.
-3. Bases with Hadamard ratio `|det(A)| / prod(‖aⱼ‖) ≤ 1e-12` are rejected as *flat*, not defining a lattice in 3D. The Hadamard ration is a scale-free singularity check that works whether you express positions in Ångströms, nm, Bohr, or anything else.
+3. Bases with Hadamard ratio `|det(A)| / prod(‖aⱼ‖) ≤ 1e-12` are rejected as *flat*, not defining a lattice in 3D. The Hadamard ratio is a scale-free singularity check that works whether you express positions in Ångströms, nm, Bohr, or anything else.
 
 ## See also
 
