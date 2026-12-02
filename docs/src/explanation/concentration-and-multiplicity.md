@@ -63,7 +63,7 @@ julia> concentrations_in_range(ConcentrationRange([(0//1, 1//1), (0//1, 1//1)]),
  Concentration(1//1, 0//1)
 ```
 
-For binary 0:1, 1:3, 2:2, 3:1, 1:0 at `n = 4`. Note Enumlib does **not** auto-collapse label-exchange image pairs (the `[1:3]` and `[3:1]` pair, for example) — that's a deliberate design choice (different chemical species so the same composition swapped is a different material). Bound the range tighter — e.g., `(0//1, 1//2)` and `(1//2, 1//1)` — if you want only one half.
+For binary 0:4, 1:3, 2:2, 3:1, 4:0 at `n = 4`. Note Enumlib does **not** auto-collapse label-exchange image pairs (the `[1:3]` and `[3:1]` pair, for example) — that's a deliberate design choice (different chemical species so the same composition swapped is a different material). Bound the range tighter — e.g., `(0//1, 1//2)` and `(1//2, 1//1)` — if you want only one half.
 
 The range can decompose into a lot of concentrations at high `n_total`. The [partition-explosion gate](multinomial-2012.md#partition-explosion) caps it via `partition_threshold` (default 100).
 

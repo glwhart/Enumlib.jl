@@ -12,7 +12,7 @@ found on `PATH`, and works against these unmodified.
     and [`count_inequivalent`](@ref) do the same work in-process, faster, and hand back
     typed values instead of files you have to parse. The executables exist to satisfy
     callers that already speak the Fortran's file protocol. This page documents the bridge
-    so its behaviour is on the record; it is not a recommendation to use it.
+    so its behavior is on the record; it is not a recommendation to use it.
 
 ## What each one does
 

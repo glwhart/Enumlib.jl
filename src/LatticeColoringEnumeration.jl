@@ -15,7 +15,7 @@
 # constructed the old struct; the `pLat` parameter in functions like
 # getSymInequivHNFs(d, pLat, G) is just a raw 3x3 basis matrix, not the struct.
 
-""" Generate all of the HNF matrices of with determinant n """
+""" Generate all of the HNF matrices with determinant n """
 function getAllHNFs(n)
 # Even for n≈65 (>10,000 HNFs), this takes less than a second. No need for anything fancier because HNFs of such size are way beyond current requirements.
     diags = tripletList(n) # All possible diagonal entries of HNF matrices with determinant n
@@ -59,7 +59,7 @@ end
 """
     basesAreEquiv(HNF1,HNF2,LG::Vector{Matrix{Int64}})
 
-Check if two bases are equivalent under the action a group 
+Check if two bases are equivalent under the action of a group 
 
     Two equivalent superlattices are related by a unimodular transformation. 
     This function checks, for every allowed g ∈ LG, if two bases are 
@@ -201,7 +201,7 @@ end
 
 """ getOrdinalsFromCartesian(cPts,A,L,SNF)
 
-cPts is a 3xN vector Cartesian coordinates, A is the parent lattice, L is the left SNF transform, SNF is Smith Normal Form for this cell.
+cPts is a 3xN vector of Cartesian coordinates, A is the parent lattice, L is the left SNF transform, SNF is Smith Normal Form for this cell.
 output is N-vector of ordinals"""
 # Map Cartesian coordinates to lattice coordinates, map into first tile, then convert to g-space coordinates, then to ordinal indices.
 function getOrdinalsFromCartesian(cPts,A,L,SNF)
@@ -211,7 +211,7 @@ function getOrdinalsFromCartesian(cPts,A,L,SNF)
 end
 
 
-""" Genererate all interior points of a unit cell, in Cartesian coordinates
+""" Generate all interior points of a unit cell, in Cartesian coordinates
 
     getCartesianPts(A,H;mink=true): A is the parent lattice, H defines the supercell. Output is a list of all interior points, in Cartesian coordinates. """
 function getCartesianPts(A,H;mink=true)

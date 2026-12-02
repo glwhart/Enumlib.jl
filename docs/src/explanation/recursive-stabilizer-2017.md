@@ -37,7 +37,7 @@ The remaining case — fixed concentration with a small bitmap — still goes to
 - **Time.** Worst-case `O(|G| · output_count · n)` — for each emitted structure, the tree walk does `O(|G|·n)` of partial-coloring stabilizer checks. In practice this is *much* faster than HF 2012 once the bitmap doesn't fit, because the tree skips entire subtrees when the partial coloring is identified as non-canonical early.
 - **Memory.** Streaming — only the current branch's partial coloring + stabilizer subset live in memory at once. The resource check's tree-mode prediction is `total_count × n × Int_overhead` as a conservative upper bound; this is deliberately loose, and the output term (= the final `Vector{EnumeratedStructure}`) dominates in practice.
 
-For a back-of-envelope: at `n = 48` binary 24:24, `M = C(48, 24) ≈ 7.6 · 10^13` — the bitmap is ~9 TB, infeasible. The recursive-stabilizer tree handles the same problem in single-digit GB of working memory.
+For a back-of-envelope: at `n = 48` binary 24:24, `M = C(48, 24) ≈ 3.2 · 10^13` — the bitmap is ~4 TB, infeasible. The recursive-stabilizer tree handles the same problem in single-digit GB of working memory.
 
 ## Validation against HF 2012
 

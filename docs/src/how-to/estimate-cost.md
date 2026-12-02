@@ -31,7 +31,7 @@ Inspect any field of the returned [`EnumerationCostEstimate`](@ref) (`total_coun
 
 ## When the resource check refuses
 
-The same `estimate_cost` call is made internally by `enumerate_structures(...)`. If the prediction exceeds `memory_budget`, the default policy throws [`EnumerationTooLargeError`](@ref) — *before* any allocation happens. Below, demonstrate the error by forcing it with an artificially tiny `memory_budget = 1` byte:
+The same `estimate_cost` call is made internally by `enumerate_structures(...)`. If the prediction exceeds `memory_budget`, the default policy throws [`EnumerationTooLargeError`](@ref) — *before* any allocation happens. Below, we demonstrate the error by forcing it with an artificially tiny `memory_budget = 1` byte:
 
 ```jldoctest cost_recipe; filter = r"\d+\.\d+ MiB"
 julia> try

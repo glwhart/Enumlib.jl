@@ -410,8 +410,8 @@ Write every structure in `enumeration` to a single `.tar.gz` deliverable at `pat
 The tarball contains:
 - `NNNNN_<radius>_<hnf>.POSCAR` — one per structure. The leading `NNNNN` is
   zero-padded to fit `length(enumeration.structures)` (width = `max(5, ndigits(N))`,
-  so id-sorted directory listings stay numerically correct up to ~1M structures)
-  so directory listings sort numerically. `<radius>` is the supercell's
+  so id-sorted directory listings stay numerically correct up to ~1M structures).
+  `<radius>` is the supercell's
   average corner-to-center distance in cartesian units (5 sig figs), and
   `<hnf>` is the HNF index (no padding). Each POSCAR's header line 1
   carries the same `radius=` value and an `enumlib_id=NNNNN` matching the
