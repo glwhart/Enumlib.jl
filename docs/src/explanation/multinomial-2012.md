@@ -13,7 +13,7 @@ For [`ConcentrationRange`](@ref), the algorithm runs once per in-range concentra
 
 ## Why a separate algorithm
 
-The exhaustive algorithm visits every labeling in `k^n` regardless of composition. For binary 50/50 at `n = 12`, only `C(12, 6) = 924` of the `2^12 = 4096` labelings have the right composition — exhaustive wastes 77% of its work crossing off wrong-composition labelings. As `n` grows the ratio gets worse: `C(20, 10) / 2^20 ≈ 18%`; `C(40, 20) / 2^40 ≈ 0.013%`.
+The exhaustive algorithm visits every labeling in `k^n` regardless of composition. For binary 50/50 at `n = 12`, only `C(12, 6) = 924` of the `2^12 = 4096` labelings have the right composition — exhaustive wastes 77% of its work crossing off wrong-composition labelings. As `n` grows the ratio gets worse: `C(20, 10) / 2^20 ≈ 18%`; `C(40, 20) / 2^40 ≈ 13%`.
 
 The multinomial algorithm encodes the *concentration-restricted* labeling space directly via a mixed-radix index, so it never visits a wrong-composition labeling.
 
@@ -55,7 +55,7 @@ For FCC binary 4:4 at `n = 8`: `M = C(8, 4) = 70`, runtime is sub-second. For bi
 
 A [`ConcentrationRange`](@ref) at a given supercell volume decomposes into one [`Concentration`](@ref) per multiplicity vector in the range. For binary at `n = 32` with the full range `[(0,1), (0,1)]`, that's 33 individual concentrations (`a_1 = 0, 1, 2, ..., 32`). For ternary at `n = 12` with the full range, that's `C(12+2, 2) = 91` multiplicity vectors. The count grows roughly like `C(n+k-1, k-1)`.
 
-Enumlib limits this with a `partition_threshold` kwarg on `enumerate_structures(...)` (default: 50). If the range decomposes into more partitions than the threshold, the response is one of:
+Enumlib limits this with a `partition_threshold` kwarg on `enumerate_structures(...)` (default: 100). If the range decomposes into more partitions than the threshold, the response is one of:
 
 - `:error` (default) — throw `PartitionExplosionError` with the decomposition count.
 - `:warn` — `@warn` and continue.

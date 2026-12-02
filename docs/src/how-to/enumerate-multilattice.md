@@ -214,7 +214,7 @@ Without `concentration`, Regime C throws an `ArgumentError`: "Multilattice with 
 
 ## When input validation rejects your inputs
 
-Two regime-discrimination errors you may hit:
+Three regime-discrimination errors you may hit:
 
 - **`Sites` length ≠ `ndset(parent)`.** With `ndset(p) = 2` you need a 2-entry `Sites`. The shorthand `Sites(p, [0, 1])` constructs one per dset position automatically (uniform case only).
 - **Heterogeneous `allowed_labels` without `concentration`.** As above — supply a `Concentration` or `ConcentrationRange`.

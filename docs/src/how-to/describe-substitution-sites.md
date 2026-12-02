@@ -90,7 +90,7 @@ julia> to_atom_labeling(e[1], sites_alga)
  :Ga
 ```
 
-When you write POSCARs via [`write_enumeration_archive`](@ref), the symbol mapping is automatically used as `species_symbols=` — no need to pass it explicitly:
+When you write POSCARs via [`write_enumeration_archive`](@ref), the symbol mapping is automatically used as `species_symbols=` — no need to pass it explicitly.
 
 Each POSCAR's species line then reads `Al Ga`, picked up from the `Sites` mapping:
 

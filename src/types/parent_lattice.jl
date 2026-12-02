@@ -10,6 +10,10 @@ The dset captures the multilattice basis — for a Bravais lattice, length==1; f
 1. **Periodic-coordinate wrap.** Each dset position is folded into `[0,1)^D` via `mod(., 1)`. So `[1.5, -0.5, 0.5]` becomes `[0.5, 0.5, 0.5]` — mathematically equivalent under lattice translation. (Matches the convention in ASE / pymatgen.)
 2. **Bravais origin shift (only when `length(dset) == 1`).** A single-site dset has a degenerate choice of origin — there's no geometric structure picking one position over another. We shift the lone dset entry to the origin, so the resulting `space_group` doesn't carry artifact `t`-translations introduced by the user's choice of origin. **For multilattices (`length(dset) ≥ 2`) we never shift** — the relative positions encode physically meaningful structure (placing the origin at diamond's inversion center is the canonical example).
 
+## The cell must be primitive
+
+The basis `A` must generate every translation of the multilattice (Hart and Forcade 2009, Appendix). Enter fcc as its one-site primitive cell, not as a four-site cube: a supercell entered as the parent would count structures of the smaller cell again. The constructor accepts any cell, because whether it is primitive depends on the site labels; `enumerate_structures`, `count_inequivalent` and `estimate_cost` check it against the `Sites` and raise an `ArgumentError` if the labeled multilattice has a translation that is not a lattice vector.
+
 ## Numerical scale check
 
 The basis is rejected as singular if `|det(A)| / prod(‖aⱼ‖) ≤ 1e-12`. This is the **Hadamard ratio** — `1` for orthogonal columns, `0` for linearly dependent columns, dimensionless and therefore unit-independent. So the check works whether the user works in Ångströms, nm, or meters; what it catches is *geometric* near-singularity, not absolute determinant magnitude.

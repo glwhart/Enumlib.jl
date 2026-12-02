@@ -46,7 +46,7 @@ The same kwarg works on `enumerate_structures(...)` directly — pass `include_s
 
 ## Asymmetric-concentration trip-wire
 
-At an asymmetric concentration like 5:7 in n=12, no super-periodic structures can exist. 5 doesn't divide 12 evenly; no way to make the labeling periodic. So, for a fixed 5:7 concentration, `include_superperiodic = true` and `false` give **the same count** — the kwarg has no effect asymmetric concentrations. This is a useful sanity check: if you flip the kwarg and the count doesn't change, super-periodicity isn't a concern for your case.
+At an asymmetric concentration like 5:7 in n=12, no super-periodic structures can exist. 5 doesn't divide 12 evenly; no way to make the labeling periodic. So, for a fixed 5:7 concentration, `include_superperiodic = true` and `false` give **the same count** — the kwarg has no effect on asymmetric concentrations. This is a useful sanity check: if you flip the kwarg and the count doesn't change, super-periodicity isn't a concern for your case.
 
 ## See also
 

@@ -227,14 +227,16 @@ using Enumlib: getSymInequivHNFs    # un-exported in chunk 13b.1; tests still ne
                            Site([0.25, 0.25, 0.25], [0, 1]),
                            Site([0.5, 0.5, 0.5], [2]),
                            Site([0.75, 0.75, 0.75], [0, 1])])
-            expected = [3, 7, 30, 156, 342]   # n = 1..5
-            for n in 1:5
-                cr = ConcentrationRange([(0//1, 1//1) for _ in 1:3])
-                e = enumerate_structures(p, sites; supercells = VolumeRange(n:n),
-                              concentration = cr, partition_threshold = 1_000_000,
-                              skip_resource_check = true)
-                @test length(e) == expected[n]
-            end
+            # With Y and Z both {2}, the translation (1/2, 1/2, 1/2) maps X to X
+            # and Y to Z, so this 4-site cell is twice the primitive cell (the
+            # labeled multilattice is B2-like). The Fortran corpus counts for it
+            # (3, 7, 30, 156, 342 at n = 1..5) include structures of the smaller
+            # cell counted again. Since 30 Nov 2026 the primitive-cell check
+            # rejects this parent (test_primitive_check.jl).
+            cr = ConcentrationRange([(0//1, 1//1) for _ in 1:3])
+            @test_throws ArgumentError enumerate_structures(p, sites;
+                              supercells = VolumeRange(1:1), concentration = cr,
+                              partition_threshold = 1_000_000, skip_resource_check = true)
         end
 
         # Perovskite ABO₃ — A binary, B binary, three O fixed (same label).
