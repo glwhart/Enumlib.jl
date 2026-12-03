@@ -146,13 +146,22 @@ function enum_main()::Cint
     end
     try
         inp = read_struct_enum_in(_cli_input_file("enum.x", args))
+        # A non-primitive parent gets a warning, not an error, as in the Fortran
+        # enum.x (see _ACCEPT_NONPRIMITIVE in enumerate.jl).
+        t = _nonprimitive_translation(_effective_parent(inp.parent, inp.sites))
+        t === nothing || @warn "enum.x: " * _nonprimitive_message(t) *
+            " Enumerating anyway, as the Fortran enum.x did. The list includes " *
+            "structures that also fit in a smaller cell. Enter the primitive cell " *
+            "to avoid them."
         # No partition-count limit here. The Fortran enum.x enumerates every
         # composition in the file's range (all of them when there is no
         # concentration block, in which case the reader synthesizes the full range),
         # and a CLI user has no way to raise the limit. The memory-budget check
         # still applies.
-        e = enumerate_structures(inp.parent, inp.sites; supercells = inp.selection,
+        e = Base.ScopedValues.with(_ACCEPT_NONPRIMITIVE => true) do
+            enumerate_structures(inp.parent, inp.sites; supercells = inp.selection,
                       concentration = inp.concentration, partition_threshold = typemax(Int))
+        end
         open("struct_enum.out", "w") do io
             write_struct_enum_out(io, e; input = inp, stdout_io = stdout)
         end

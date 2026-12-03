@@ -72,6 +72,8 @@ ERROR: ArgumentError: the parent cell is not primitive: the multilattice is unch
 - Structures with smaller cells come back as new ones. If Enumlib accepted the cube, it would list five binary structures at four sites: all 0, all 1, L1₀, and L1₂ with either label in the majority. Only the two L1₂ structures actually need all four sites. The other structures only need one or two sites. The primitive cell lists the pure elements at one site and L1₀ at two.
 - Every structure built on the cube has a multiple of four sites in its cell. A structure whose smallest cell has three sites would first appear at twelve sites.
 
+The command-line `enum.x` is the one exception. It enumerates a cell like the cube with a warning, as the Fortran `enum.x` did, because pymatgen writes its structures to `struct_enum.in` as they are, supercells included. Its list then has both problems above.
+
 To enumerate fcc, enter the one-site primitive cell from the top of this page.
 
 ## What gets canonicalized silently

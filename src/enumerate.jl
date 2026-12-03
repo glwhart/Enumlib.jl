@@ -493,21 +493,41 @@ _dset_perm_preserves_classes(π::AbstractVector{<:Integer},
 # smaller cell, for example fcc as a 4-site simple cubic cell. The
 # superperiodicity test then sees only the supercell's translations, and every
 # count includes structures from the smaller cell again (fcc entered as simple
-# cubic gives 3 and 49 binary structures for 4 and 8 sites instead of 2 and 37).
+# cubic lists 5 and 49 binary structures at 4 and 8 sites, of which only 2 and
+# 37 need that many sites).
 # We check the effective parent, so a geometrically non-primitive dset whose
 # sites carry different allowed_labels (rocksalt-like sublattices) is accepted.
+#
+# enum.x accepts a non-primitive parent with a warning instead (3 Dec 2026). The
+# Fortran enum.x enumerated such cells on purpose (symlib keeps the pure
+# translations, GLWH 26 Oct 2009, for UNCLE's surface cluster expansions), and
+# pymatgen's EnumlibAdaptor passes doping supercells and conventional cells to
+# Enumlib.jl's enum.x as written. The CLI sets _ACCEPT_NONPRIMITIVE around its
+# call, so the Julia functions keep rejecting these cells.
 # ------------------------------------------------------------------------------
-function _check_primitive(parent_eff::ParentLattice{D}; tol::Real = 1e-6) where D
+const _ACCEPT_NONPRIMITIVE = Base.ScopedValues.ScopedValue(false)
+
+# The first pure translation of the (label-respecting) space group that is not a
+# lattice vector of the basis, or `nothing` if the cell is primitive.
+function _nonprimitive_translation(parent_eff::ParentLattice; tol::Real = 1e-6)
     for op in parent_eff.space_group
         op.R == I || continue
-        all(abs(x - round(x)) < tol for x in op.t) && continue
-        throw(ArgumentError(
-            "the parent cell is not primitive: the multilattice is unchanged by " *
-            "the translation $(op.t) (fractional coordinates), which is not a " *
-            "lattice vector of the basis. Enumerating on this cell would count " *
-            "structures of the smaller cell again. Enter the primitive cell " *
-            "instead (for fcc, A = [0 0.5 0.5; 0.5 0 0.5; 0.5 0.5 0] with one site)."))
+        all(abs(x - round(x)) < tol for x in op.t) || return op.t
     end
+    return nothing
+end
+
+_nonprimitive_message(t) =
+    "the parent cell is not primitive: the multilattice is unchanged by the " *
+    "translation $t (fractional coordinates), which is not a lattice vector of the basis."
+
+function _check_primitive(parent_eff::ParentLattice)
+    _ACCEPT_NONPRIMITIVE[] && return nothing
+    t = _nonprimitive_translation(parent_eff)
+    t === nothing || throw(ArgumentError(_nonprimitive_message(t) *
+        " Enumerating on this cell would count structures of the smaller cell again. " *
+        "Enter the primitive cell instead (for fcc, A = [0 0.5 0.5; 0.5 0 0.5; 0.5 0.5 0] " *
+        "with one site)."))
     return nothing
 end
 
