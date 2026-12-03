@@ -2,9 +2,13 @@
 
 All notable changes to Enumlib.jl. SemVer commitment begins with v0.2.0 (Phase 12 lock in `docs/notes/v0.2-plan.md`).
 
-## Unreleased
+## v0.6.0 — 2026-12-03
 
-### Changed
+### Performance
+
+- **`algorithm = :exhaustive` is 5–37× faster.** Its loop over all colorings used an index whose number of dimensions is known only at run time, so every step allocated. It now steps a vector of base-k digits. Output is unchanged. FCC binary at volumes 1–12 is 5× faster, FCC ternary at 1–8 10×, and HCP ternary at 1–5 37×.
+
+### Breaking
 
 - **The parent cell must be primitive, and `enumerate_structures`, `count_inequivalent` and `estimate_cost` now check it.** The enumeration assumes the parent's basis generates every translation of the multilattice with its site labels (Hart and Forcade 2009, Appendix), and nothing checked this. A supercell entered as the parent was enumerated as if it were primitive, so structures of the smaller cell were counted again: fcc entered as a 4-site simple cubic cell gave 5 and 49 structures at 4 and 8 sites, of which only 2 and 37 need that many sites. Such a parent now raises an `ArgumentError` naming the extra translation. The check uses the site labels, so a cell that is not primitive as a set of points but whose sublattices carry different `allowed_labels` (rocksalt-like) is accepted. One test case changes: the full Heusler cell with Y and Z both labeled `{2}` is twice its primitive cell, so its Fortran counts (3, 7, 30, 156, 342 at volumes 1 to 5) included smaller-cell structures, and it is now rejected. Found in an audit of Hart and Forcade, PRB 80, 014120 (2009).
 - **`enum.x` accepts a non-primitive parent with a warning**, as the Fortran `enum.x` did, while the Julia functions above reject it. The Fortran code kept the extra translations on purpose (26 Oct 2009, for UNCLE's surface cluster expansions), and pymatgen's `EnumlibAdaptor` writes its structure to `struct_enum.in` as given, including doping supercells and conventional cells. The warning names the extra translation and says that the list includes structures that also fit in a smaller cell.
