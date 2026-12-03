@@ -266,6 +266,42 @@ const HCP  = (a = 1.0; c = sqrt(8/3); [a -a/2 0.0; 0.0 a*sqrt(3)/2 0.0; 0.0 0.0 
         end
     end
 
+    @testset "enum.x accepts a non-primitive parent with a warning" begin
+        # The Julia functions reject a non-primitive parent (test_primitive_check.jl),
+        # but enum.x enumerates it with a warning, as the Fortran enum.x did, because
+        # pymatgen's EnumlibAdaptor writes its supercells to struct_enum.in as given.
+        # Case 1: fcc entered as a 4-site cube lists 5 structures at volume 1
+        # (CHANGELOG). Case 2, GitHub issue #4: pymatgen's doping test, a 1x2x3
+        # LiFePO4 supercell with 23 Fe and 1 Ca on 24 Fe sites, run through enum.x and
+        # makestr.x as pymatgen runs them. Before Spacey 0.9.2 enum.x failed here with
+        # "No dset match" (96 operations found instead of 48).
+        cube = _sen(; A = SC, dset = [[0.0,0,0],[0,0.5,0.5],[0.5,0,0.5],[0.5,0.5,0]],
+                    labels = [[0,1] for _ in 1:4], nmin = 1, nmax = 1, conc = nothing)
+        issue4 = read(joinpath(@__DIR__, "data", "issue4_struct_enum.in"), String)
+        saved = copy(Base.ARGS)
+        try
+            for (input, nexpected) in ((cube, 5), (issue4, 1))
+                mktempdir() do dir
+                    cd(dir) do
+                        write("struct_enum.in", input)
+                        empty!(Base.ARGS)
+                        rc = @test_logs (:warn, r"not primitive") redirect_stdout(devnull) do
+                            Enumlib.enum_main()
+                        end
+                        @test rc == 0
+                        out = Enumlib.read_struct_enum_out("struct_enum.out")
+                        @test length(out.structures) == nexpected
+                        append!(empty!(Base.ARGS), ["struct_enum.out", "0", string(nexpected - 1)])
+                        @test Enumlib.makestr_main() == 0
+                        @test count(startswith("vasp."), readdir()) == nexpected
+                    end
+                end
+            end
+        finally
+            append!(empty!(Base.ARGS), saved)
+        end
+    end
+
     @testset "CLI positional input file (Fortran driver contract)" begin
         # driver.f90 / driver_polya.f90: arg 1 is an optional input filename
         # defaulting to struct_enum.in, arg 2 a legacy algorithm switch we ignore.
