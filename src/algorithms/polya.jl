@@ -115,6 +115,8 @@ Burnside-averaged orbit count at fixed multiplicities. For each `ρ` with cycle 
 
 Cost per permutation: O(t · ∏(a_i + 1) · k). Across the whole group: O(|G| · t · ∏(a_i + 1) · k).
 
+Throws `ArgumentError` if the Burnside sum is not an exact multiple of `length(perm_group)`, which happens only when `perm_group` is not a group.
+
 # Examples
 Cyclic `C_4` with multiplicities `[2, 2]` (2 of each species in 4 positions). Hand-verifiable: 6 raw colorings (`C(4, 2)`) group into 2 orbits — `{AABB, ABBA, BBAA, BAAB}` (period 4) and `{ABAB, BABA}` (period 2).
 ```jldoctest
@@ -143,7 +145,7 @@ end
 """
     aperiodic_orbit_count(perm_group, snf_diagonal, k_or_mults) -> BigInt
 
-Aperiodic orbit count — orbits whose stabilizer in the supercell's translation subgroup `T` is trivial. Matches `length(enumerate(...; include_superperiodic = false))` per supercell.
+Aperiodic orbit count — orbits whose stabilizer in the supercell's translation subgroup `T` is trivial. Matches `length(enumerate(...; include_superperiodic = false))` per supercell. Throws `ArgumentError` if the Burnside sum is not an exact multiple of `length(perm_group)`, which happens only when `perm_group` is not a group.
 
 `snf_diagonal` is a 3-tuple `(d_1, d_2, d_3)` from the supercell HNF's Smith Normal Form, with `d_1 | d_2 | d_3` (so `T = Z/d_1 × Z/d_2 × Z/d_3` and `|T| = d_1·d_2·d_3 = n`). `k_or_mults` is either an `Integer` (unrestricted, k colors) or `AbstractVector{<:Integer}` (fixed multiplicities).
 
@@ -217,7 +219,7 @@ end
     polya_count(perm_group, allowed_labels::AbstractVector{BitSet}, multiplicities) -> BigInt
 
 Burnside-averaged orbit count for **label-restricted** positions. `allowed_labels[p]` is the
-set of labels (0-based, as in `Enumlib.Site`) permitted at supercell position `p`.
+set of labels (0-based, as in `Enumlib.Site`) permitted at supercell position `p`. Throws `ArgumentError` if the Burnside sum is not an exact multiple of `length(perm_group)`, which happens only when `perm_group` is not a group.
 
 A coloring fixed by `ρ` is constant on each cycle of `ρ`, so a cycle can only carry a label
 allowed at *every* position it visits: fix(ρ) = `∏_cycles |⋂ allowed_labels|`, and `0` when
@@ -257,7 +259,7 @@ end
 
 Label-restricted counterpart of [`aperiodic_orbit_count`](@ref). Identical Möbius inversion
 over the subgroup lattice of `T`; the per-`(g, H)` fixed-count intersects `allowed_labels`
-across each joint orbit instead of assuming all `k` labels everywhere.
+across each joint orbit instead of assuming all `k` labels everywhere. Throws `ArgumentError` if the Burnside sum is not an exact multiple of `length(perm_group)`, which happens only when `perm_group` is not a group.
 
 Use these whenever the `Sites` are heterogeneous — see the restricted [`polya_count`](@ref).
 """

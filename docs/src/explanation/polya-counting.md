@@ -18,6 +18,8 @@ N_orbits = (1 / |G|) · Σ_{g ∈ G} k^{c(g)}
 
 This is what `polya_count(perm_group, k)` ([`Enumlib.Polya.polya_count`](@ref)) computes. Cost is `O(|G| · n)` per supercell — milliseconds even for hundreds of supercells, hence its use as the resource check's pricing tool.
 
+The sum is always an exact multiple of `|G|` when `G` is a group, because it counts each orbit `|G|` times. Enumlib checks this and throws an `ArgumentError` when the remainder is not zero, since that can only happen when the input list is not a group: an operation missing or duplicated, or several groups joined end to end. The 2016 Pólya paper's Figure 7 inputs were lists of this last kind; for them the rounded quotient is not an orbit count.
+
 The `k^{c(g)}` form assumes the labels are *unrestricted* — every position free to take any of the `k` species. When that isn't true — heterogeneous [`Sites`](@ref) with per-position `allowed_labels` — the same "constant on each cycle" argument yields a different, smaller fixed-point count. That's the label-restricted case, two sections down.
 
 ## Fixed concentration
