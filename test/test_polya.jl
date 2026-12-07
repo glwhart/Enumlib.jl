@@ -29,6 +29,18 @@ using Enumlib
         @test polya_count(c4, 2) == 6
     end
 
+    # ---- non-group input is rejected, not rounded ----
+    @testset "polya_count rejects a list that is not a group" begin
+        # C_4 with one rotation missing: Burnside sum 16 + 2 + 4 = 22, not divisible by 3.
+        not_a_group = [[1,2,3,4], [2,3,4,1], [3,4,1,2]]
+        @test_throws ArgumentError polya_count(not_a_group, 2)
+        @test_throws ArgumentError polya_count(not_a_group, [2, 2])
+        # Two copies of C_3 concatenated (order 6, sum 24): divisible, so it passes;
+        # the check catches only non-divisible sums, as documented.
+        c3 = [[1, 2, 3], [2, 3, 1], [3, 1, 2]]
+        @test polya_count(vcat(c3, c3), 2) == 4
+    end
+
     @testset "polya_count(group, multiplicities) on hand-verified small cases" begin
         # Cyclic C_3 with multiplicities [1, 2]: 1 orbit (the single binary necklace).
         c3 = [[1, 2, 3], [2, 3, 1], [3, 1, 2]]

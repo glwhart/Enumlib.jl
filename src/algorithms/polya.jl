@@ -83,7 +83,7 @@ end
 
 Burnside-averaged count of orbits of `k`-colorings under `perm_group` — the raw orbit count, including super-periodic orbits. For each `ρ ∈ perm_group` with `c(ρ)` cycles, fix(ρ) = `k^c(ρ)`; orbit count = `(1/|G|) Σ_ρ k^c(ρ)`.
 
-Returns `BigInt`. Cost: O(|G| · n).
+Returns `BigInt`. Cost: O(|G| · n). Throws `ArgumentError` if the Burnside sum is not an exact multiple of `length(perm_group)`, which happens only when `perm_group` is not a group.
 
 The aperiodic version is [`aperiodic_orbit_count`](@ref).
 
@@ -105,7 +105,7 @@ function polya_count(perm_group, k::Integer)::BigInt
         c = _num_cycles(perm)
         total += BigInt(k)^c
     end
-    return total ÷ length(perm_group)
+    return _burnside_average(total, length(perm_group))
 end
 
 """
@@ -137,7 +137,7 @@ function polya_count(perm_group, multiplicities::AbstractVector{<:Integer})::Big
         cyc = cycle_structure(perm)
         total += _fixed_colorings_at_concentration(cyc, multiplicities)
     end
-    return total ÷ length(perm_group)
+    return _burnside_average(total, length(perm_group))
 end
 
 """
@@ -236,7 +236,7 @@ function polya_count(perm_group, allowed_labels::AbstractVector{BitSet})::BigInt
     for perm in perm_group
         total += _fixed_colorings_restricted(_cycle_members(perm), allowed_labels)
     end
-    return total ÷ length(perm_group)
+    return _burnside_average(total, length(perm_group))
 end
 
 function polya_count(perm_group, allowed_labels::AbstractVector{BitSet},
@@ -248,7 +248,7 @@ function polya_count(perm_group, allowed_labels::AbstractVector{BitSet},
         total += _fixed_colorings_at_concentration(_cycle_members(perm), allowed_labels,
                                                   multiplicities)
     end
-    return total ÷ length(perm_group)
+    return _burnside_average(total, length(perm_group))
 end
 
 """
@@ -285,6 +285,17 @@ end
 
 # ------------------------------------------------------------------------------
 # Internal helpers
+
+# Burnside's lemma: the sum of fixed-coloring counts over a group is an exact multiple of the
+# group order. A nonzero remainder means the input is not a group (for example, several groups
+# concatenated, or a list with a missing or duplicated element), so raise instead of rounding.
+function _burnside_average(total::BigInt, order::Integer)::BigInt
+    q, r = divrem(total, order)
+    r == 0 || throw(ArgumentError(
+        "Burnside sum $total is not divisible by the group order $order; " *
+        "perm_group is not a group (check for missing, duplicated or concatenated operations)"))
+    return q
+end
 # ------------------------------------------------------------------------------
 
 # Number of cycles in a permutation.
@@ -463,7 +474,7 @@ function _aperiodic_orbit_count_impl(fix_count::Function, perm_group,
             total_sum += mu * fix_count(roots, n_orbits)
         end
     end
-    return total_sum ÷ length(perm_group)
+    return _burnside_average(total_sum, length(perm_group))
 end
 
 # Subgroups of T = Z/d_1 × Z/d_2 × Z/d_3 with their Möbius coefficients
