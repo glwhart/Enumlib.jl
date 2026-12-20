@@ -22,3 +22,7 @@ The "why" of Enumlib. Conceptual scaffolding for the underlying math, the algori
 
 - [Super-periodicity](super-periodicity.md) — why colorings periodic on a smaller supercell are dropped by default.
 - [Concentration and multiplicity](concentration-and-multiplicity.md) — the type layer above HF 2012, plus the divisibility-skip semantics.
+
+## The papers themselves
+
+- [Errata for the enumeration papers](paper-errata.md) — mistakes in the published papers, including three that give a wrong answer to anyone who codes straight from a figure or an equation.

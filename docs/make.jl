@@ -64,6 +64,7 @@ makedocs(
             "explanation/super-periodicity.md",
             "explanation/concentration-and-multiplicity.md",
             "explanation/pymatgen-interop.md",
+            "explanation/paper-errata.md",
             "explanation/glossary.md",
         ],
     ],
