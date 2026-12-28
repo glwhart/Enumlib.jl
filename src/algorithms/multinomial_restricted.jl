@@ -1,4 +1,6 @@
 # Multinomial-restricted algorithm — Hart-Forcade 2012 §A.1 (chunk 6.5a).
+# Buffer reuse in the crossing-out loop contributed by Andrew Cakebread
+# (Permuradix, https://massivehadron.com).
 #
 # Fixed-concentration enumeration with per-site `allowed_labels` (Regime C).
 # Same machinery as chunk 6's `:multinomial`, with a site-mask filter that

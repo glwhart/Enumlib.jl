@@ -1,3 +1,4 @@
+# Andrew Cakebread (Permuradix, https://massivehadron.com)
 # Run this file with --project pointing to each Enumlib checkout in turn.
 # Use the same Julia build, dependencies and thread count for both runs.
 using Enumlib
@@ -11,8 +12,11 @@ function measure_batch(f, inputs, mults)
     return total
 end
 
-function per_call(f, inputs, mults)
+function per_call(f, inputs, mults; check_all=false)
     expected = measure_batch(f, inputs, mults)
+    if check_all
+        @assert expected == length(inputs)
+    end
     bytes = @allocated measure_batch(f, inputs, mults)
     times = Float64[]
     for _ in 1:9
@@ -33,7 +37,12 @@ function bench_codec(mults)
     @assert all(multinomial_unhash(id, mults) == word for (id, word) in zip(ids, words))
     encode = per_call(multinomial_hash, words, mults)
     decode = per_call((id, counts) -> Int(first(multinomial_unhash(id, counts))), ids, mults)
-    println(join(mults, "/"), " hash ", encode, " unhash ", decode)
+    # Time the complete public round trip, including equality of all sites.
+    roundtrip = per_call(words, mults; check_all=true) do word, counts
+        multinomial_unhash(multinomial_hash(word, counts), counts) == word
+    end
+    println(join(mults, "/"), " hash ", encode, " unhash ", decode,
+            " verified round trip ", roundtrip)
 end
 
 function bench_fcc(volume, algorithm)
@@ -56,7 +65,7 @@ function bench_fcc(volume, algorithm)
             round(sort!(times)[3], digits=1), " ms")
 end
 
-println("Julia ", VERSION, " on ", Sys.CPU_NAME, ", ", Threads.nthreads(), " threads")
+println("Julia ", VERSION, " on ", Sys.CPU_NAME, ", threads = ", Threads.nthreads())
 println(pathof(Enumlib))
 println("Public API, median of 9 batches of 4096 shuffled colorings")
 for mults in ([8, 8], [15, 17], [4, 4, 4], [6, 6, 6], [4, 20], [10, 10])

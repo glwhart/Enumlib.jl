@@ -1,4 +1,6 @@
 # The multinomial-hash algorithm — Hart-Nelson-Forcade 2012.
+# Shared binomial table and single-pass inverse colex implementation
+# contributed by Andrew Cakebread (Permuradix, https://massivehadron.com).
 #
 # Hashes labelings of a fixed-multiplicity multiset into ranks in [0, C-1] where
 # C = multinomial(n; a_1, ..., a_k). The crossing-out algorithm uses this hash
