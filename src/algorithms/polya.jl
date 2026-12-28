@@ -28,7 +28,7 @@ See `research.md` §4.6 (Rosenbrock 2016) for the algorithm digest and `research
 """
 module Polya
 
-using ..Enumlib: ParentLattice, Sites, Supercell, HNF
+using ..Enumlib: ParentLattice, Sites, Supercell, HNF, multinomial_count
 
 export polya_count, cycle_structure, aperiodic_orbit_count
 
@@ -40,6 +40,38 @@ export polya_count, cycle_structure, aperiodic_orbit_count
 # supercells via the `subgroup_cache` keyword of `aperiodic_orbit_count`. Without
 # that keyword each call starts an empty one.
 const SubgroupCache = Dict{Tuple{NTuple{3,Int}, Int}, Vector{Tuple{Vector{Vector{Int}}, Int}}}
+
+# Fixed-count reuse contributed by Andrew Cakebread <acakebread@massivehadron.com>
+# https://github.com/acakebread/Permuradix
+#
+# With uniform labels the polynomial coefficient depends only on the target
+# multiplicities and the multiset of orbit sizes. Keep a separate table per
+# target, copying the caller's vector so subsequent edits cannot change a key.
+# Restricted labels also depend on orbit membership and never use this cache.
+const FixedCountCache = Dict{Vector{Int}, Dict{Vector{Int}, BigInt}}
+
+function _fixed_counts(cache::FixedCountCache, multiplicities)
+    return get!(Dict{Vector{Int}, BigInt}, cache, collect(Int, multiplicities))
+end
+
+# Both callers supply freshly allocated, descending sizes. Never mutate a key.
+function _fixed_count(counts, sizes, multiplicities)
+    return get!(counts, sizes) do
+        if !isempty(sizes)
+            # An orbit must fit wholly in one color. When all orbits have
+            # size d (including d = 1 for the identity), assign the orbits
+            # themselves by a single multinomial instead of building a DP.
+            d = first(sizes)
+            d > maximum(multiplicities) && return BigInt(0)
+            if d == last(sizes)
+                d == 1 && return multinomial_count(multiplicities)
+                all(a -> a % d == 0, multiplicities) || return BigInt(0)
+                return multinomial_count(multiplicities .÷ d)
+            end
+        end
+        _fixed_colorings_at_concentration(sizes, multiplicities)
+    end
+end
 
 """
     cycle_structure(perm) -> Vector{Int}
@@ -113,7 +145,10 @@ end
 
 Burnside-averaged orbit count at fixed multiplicities. For each `ρ` with cycle lengths `[c_1, ..., c_t]`, the number of fixed colorings is the coefficient of `x_1^{a_1}⋯x_k^{a_k}` in `∏_j (x_1^{c_j} + ⋯ + x_k^{c_j})` (HF 2012 §A.2). Computed via dynamic programming over partial-multiplicity states.
 
-Cost per permutation: O(t · ∏(a_i + 1) · k). Across the whole group: O(|G| · t · ∏(a_i + 1) · k).
+For equal cycle lengths the coefficient is a single multinomial when all targets
+are divisible by the cycle length and zero otherwise. The general case takes
+O(t · ∏(a_i + 1) · k) per distinct cycle structure. The optional keyword
+`fixed_cache = Polya.FixedCountCache()` allows reuse across groups.
 
 Throws `ArgumentError` if the Burnside sum is not an exact multiple of `length(perm_group)`, which happens only when `perm_group` is not a group.
 
@@ -126,7 +161,8 @@ julia> polya_count(c4, [2, 2])
 2
 ```
 """
-function polya_count(perm_group, multiplicities::AbstractVector{<:Integer})::BigInt
+function polya_count(perm_group, multiplicities::AbstractVector{<:Integer};
+                     fixed_cache::FixedCountCache = FixedCountCache())::BigInt
     isempty(perm_group) && throw(ArgumentError("perm_group must be non-empty"))
     n_total = sum(multiplicities)
     for perm in perm_group
@@ -134,10 +170,10 @@ function polya_count(perm_group, multiplicities::AbstractVector{<:Integer})::Big
             throw(DimensionMismatch(
                 "permutation length $(length(perm)) ≠ sum(multiplicities) = $n_total"))
     end
+    counts = _fixed_counts(fixed_cache, multiplicities)
     total = BigInt(0)
     for perm in perm_group
-        cyc = cycle_structure(perm)
-        total += _fixed_colorings_at_concentration(cyc, multiplicities)
+        total += _fixed_count(counts, cycle_structure(perm), multiplicities)
     end
     return _burnside_average(total, length(perm_group))
 end
@@ -160,6 +196,9 @@ This formulation is correct for non-normal H (subgroups of T need not be normal 
 At typical supercell sizes (|T| ≤ ~32), subgroup enumeration is cheap; the inner per-(g, H) joint-orbit computation is `O(n + |H|)` via union-find.
 
 The optional keyword `subgroup_cache` takes a `Polya.SubgroupCache()` to reuse across calls: supercells with the same SNF diagonal share the subgroups of `T`, so a caller counting many supercells (as `count_inequivalent` does) computes them once per diagonal.
+
+For fixed multiplicities and uniform labels, `fixed_cache = Polya.FixedCountCache()`
+also reuses polynomial coefficients for equal multisets of joint-orbit sizes.
 
 # Examples
 Same cyclic `C_4` case as [`polya_count`](@ref), showing the aperiodic-vs-raw contrast. The SNF diagonal `(1, 1, 4)` says `T = Z/4` (the 1×1×4 supercell's translation subgroup).
@@ -191,7 +230,8 @@ end
 
 function aperiodic_orbit_count(perm_group, snf_diagonal::NTuple{3,Int},
                                multiplicities::AbstractVector{<:Integer};
-                               subgroup_cache::SubgroupCache = SubgroupCache())::BigInt
+                               subgroup_cache::SubgroupCache = SubgroupCache(),
+                               fixed_cache::FixedCountCache = FixedCountCache())::BigInt
     isempty(perm_group) && throw(ArgumentError("perm_group must be non-empty"))
     nT = prod(snf_diagonal)
     n_D, rem = divrem(length(perm_group[1]), nT)
@@ -205,12 +245,11 @@ function aperiodic_orbit_count(perm_group, snf_diagonal::NTuple{3,Int},
         throw(DimensionMismatch(
             "sum(multiplicities) = $sum_m ≠ n_D · prod(snf_diagonal) = $n_total " *
             "(n_D = $n_D inferred from permutation length)"))
+    counts = _fixed_counts(fixed_cache, multiplicities)
     return _aperiodic_orbit_count_impl(perm_group, snf_diagonal,
                                        subgroup_cache) do roots, n_orbits
-        # Fixed-multiplicity fixed-count: polynomial coefficient on orbit sizes
-        # (the "cycle structure" for the polynomial DP).
-        _fixed_colorings_at_concentration(_orbit_sizes(roots, n_orbits),
-                                          multiplicities)
+        sizes = sort!(_orbit_sizes(roots, n_orbits), rev = true)
+        _fixed_count(counts, sizes, multiplicities)
     end
 end
 

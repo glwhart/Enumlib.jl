@@ -856,6 +856,12 @@ function count_inequivalent(parent::ParentLattice{D}, sites::Sites{D};
     # translation group; keep them for the length of this call.
     subgroup_cache = Polya.SubgroupCache()
 
+    # Reuse coefficients across supercells at a fixed concentration. For
+    # ranges keep only one partition's table at a time, since the number of
+    # target multiplicities can grow combinatorially.
+    shared_counts = uniform_labels && concentration_eff isa Concentration ?
+                    Polya.FixedCountCache() : nothing
+
     total = BigInt(0)
     by_volume_dict = Dict{Int, BigInt}()
     by_concentration_dict = Dict{Concentration, BigInt}()
@@ -912,9 +918,11 @@ function count_inequivalent(parent::ParentLattice{D}, sites::Sites{D};
             else
                 mults = multiplicities(c, n_total)
                 if allowed_pos === nothing
+                    fixed_cache = isnothing(shared_counts) ? Polya.FixedCountCache() : shared_counts
                     include_superperiodic ?
-                        Polya.polya_count(sc.permutation_group, mults) :
-                        Polya.aperiodic_orbit_count(sc.permutation_group, snf_diag, mults; subgroup_cache)
+                        Polya.polya_count(sc.permutation_group, mults; fixed_cache) :
+                        Polya.aperiodic_orbit_count(sc.permutation_group, snf_diag, mults;
+                                                    subgroup_cache, fixed_cache)
                 else
                     include_superperiodic ?
                         Polya.polya_count(sc.permutation_group, allowed_pos, mults) :
