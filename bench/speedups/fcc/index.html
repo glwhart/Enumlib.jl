@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FCC enumeration · Enumlib.jl</title>
+<style>
+* { box-sizing:border-box }
+:root { --ink:#172844; --muted:#536681; --blue:#3254d9; --edge:#dfe6f1; --teal:#087e69 }
+body { margin:0; background:#f4f7fc; color:var(--ink); font:15px/1.45 system-ui,sans-serif; font-variant-numeric:tabular-nums }
+main { max-width:1080px; margin:auto; padding:26px 28px }
+header,.row,footer,nav { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+header { margin-bottom:24px }
+header strong { font-size:18px; letter-spacing:-.5px }
+small,footer,p { color:var(--muted); font-size:13px; margin:0 }
+button,select { font:600 13px system-ui; color:inherit; padding:9px 14px; border-radius:9px; border:1px solid var(--edge); background:white; cursor:pointer }
+button:hover,select:hover { border-color:var(--blue) }
+button:disabled { opacity:.55; cursor:default }
+button.primary { background:var(--blue); border-color:var(--blue); color:white }
+button.primary:hover { background:#2442bb }
+a { color:var(--blue) }
+#mode { background:#e2e9fa; color:#385287; border-radius:24px; font-size:12px; font-weight:650; padding:5px 12px }
+.right { margin-left:auto }
+h1,h2 { margin:0; letter-spacing:-.035em }
+h1 { font-size:clamp(26px,4vw,34px) }
+h2 { font-size:19px }
+#summary { background:linear-gradient(105deg,#142549,#213f80); color:white; padding:22px 30px; border-radius:17px; display:grid; grid-template-columns:1fr 1.5fr 1fr; gap:14px; margin:18px 0; position:relative; overflow:hidden }
+#summary div { position:relative }
+#summary small { color:#ceddfb; display:block }
+#summary b { font-size:clamp(22px,3vw,31px); line-height:1.65; letter-spacing:-.035em }
+#summary div:first-of-type b { color:#76edd0 }
+#crystal { position:absolute; right:-23px; top:-32px; opacity:.36; mask-image:linear-gradient(90deg,transparent,#000 62%) }
+.card { background:white; border:1px solid var(--edge); border-radius:16px; box-shadow:0 5px 24px #1b3c7006 }
+#progress { padding:14px 21px; margin-bottom:16px }
+progress { width:100%; height:11px; accent-color:var(--teal); display:block; margin-top:10px }
+nav { padding:16px 21px }
+#verified { font-size:12px; font-weight:650; color:var(--teal) }
+table { width:100%; border-collapse:collapse; font-size:14px; white-space:nowrap }
+th,td { padding:10px 12px; text-align:right; border-top:1px solid #e8edf6 }
+th { font-size:12px; background:#f7f9fd; color:var(--muted); font-weight:600 }
+tr>*:first-child { text-align:left; padding-left:21px; font-weight:600 }
+tr>*:last-child { padding-right:21px }
+th i { display:inline-block; width:9px; height:9px; margin-right:6px; border-radius:3px }
+.chart { width:33%; text-align:left }
+.chart span { display:block; height:7px; border-radius:4px; background:#edf1f9; margin:3px 0 }
+.chart i { display:block; height:100%; border-radius:4px; transition:width .4s }
+.base { background:#a4b4cc }
+.test { background:var(--blue) }
+td:last-child { font-weight:700; color:var(--teal) }
+td:last-child.under { color:#a64c0e }
+tbody tr:hover { background:#f8faff }
+.note { padding:12px 21px; border-top:1px solid var(--edge); font-size:12px }
+footer { margin:16px 2px; font-size:12px }
+dialog { width:min(580px,94%); border:none; border-radius:16px; padding:25px; color:inherit }
+dialog::backdrop { background:#0b193d80 }
+dialog p { margin:13px 0 }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#f1f5fb; padding:12px; font-size:13px; border-radius:8px }
+@media(max-width:760px) {
+  main { padding:14px 10px } header small,.counts { display:none }
+  #how { margin:0 }
+  #summary { padding:16px; grid-template-columns:1fr 1.3fr; gap:8px }
+  #summary div:last-child { display:none } #summary b { font-size:20px }
+  #crystal { opacity:.12 } nav { padding:12px; gap:8px }
+  tr>*:first-child { padding-left:9px } tr>*:last-child { padding-right:9px }
+  td,th { font-size:12px; padding:9px 4px } .chart { width:auto; min-width:34px }
+  th.chart { font-size:0 } th i { display:none }
+  .note { padding:10px } button,select { padding:8px; font-size:12px }
+  footer .right,#verified { margin-left:0 } .row p { width:100% }
+}
+@media(prefers-reduced-motion:reduce) { .chart i { transition:none } }
+</style>
+<main>
+<header>
+  <svg width="32" height="34" viewBox="0 0 32 34" aria-hidden="true">
+    <path fill="#3053dc" d="M16 0 31 8 16 16 1 8Z"/><path fill="#203c9d" d="M1 10 15 18V34L1 26Z"/>
+    <path fill="#15b797" d="M31 10 17 18V34L31 26Z"/></svg>
+  <strong>Enumlib.jl</strong><small> / &nbsp; Performance benchmarks</small>
+  <span id="mode" class="right"></span>
+</header>
+<div class="row">
+  <div><h1>FCC enumeration</h1><p>Equal concentrations · Default memory checks enabled · One Julia thread</p></div>
+  <button id="how" class="primary right">Run locally ↗</button>
+</div>
+<section id="summary">
+  <svg id="crystal" width="200" height="210" aria-hidden="true">
+    <defs><pattern id="mesh" width="64" height="74" patternUnits="userSpaceOnUse">
+      <path d="M0 74 32 55.5 64 74 M0 0 32 18.5 64 0 M32 18.5V55.5 M0 0V74 M0 37 32 18.5 64 37 32 55.5Z" fill="none" stroke="#8bafff"/>
+      <circle cx="32" cy="18.5" r="4" fill="#90ffde"/><circle cx="32" cy="55.5" r="4" fill="#adc6ff"/>
+    </pattern></defs><rect width="100%" height="100%" fill="url(#mesh)"/>
+  </svg>
+  <div><small>Batch speedup</small><b id="gain">—</b><small id="saving"></small></div>
+  <div><small id="batchLabel">Median batch time</small><b id="duration">—</b><small id="comparison"></small></div>
+  <div><small>Structures per batch</small><b id="structures">—</b><small id="rounds"></small></div>
+</section>
+<section class="card" id="progress" hidden>
+  <div class="row"><strong id="phase" role="status"></strong><small class="right" id="counter"></small></div>
+  <progress id="meter" aria-label="Verified jobs"></progress>
+</section>
+<section class="card">
+  <nav><h2>Time by job</h2>
+    <select id="variant" aria-label="Compare with upstream"><option value="1">Resource check</option>
+      <option value="2">Codec only</option><option value="3" selected>Both changes</option></select>
+    <span id="verified" class="right"></span>
+    <button id="save">Export CSV ↓</button>
+  </nav>
+  <table>
+    <thead><tr><th>FCC volume</th><th class="counts">Structures</th><th><i class="base"></i>Upstream</th>
+      <th class="chart">Elapsed time · ms</th><th><i class="test"></i><span id="target"></span></th><th>Speedup</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="note">Shorter bars are faster. Each row uses its own scale. Times in ms exclude compilation, warm-up and checksum verification.</p>
+</section>
+<footer>
+  <span id="runtime"></span><span>·</span><a href="https://github.com/glwhart/Enumlib.jl/pull/6">Codec PR #6</a>
+  <a class="right" href="https://github.com/acakebread/Permuradix">Permuradix</a>
+  <a href="mailto:acakebread@massivehadron.com">Andrew Cakebread</a>
+</footer>
+</main>
+<dialog>
+  <div class="row"><h2>Run the Julia benchmark</h2><button class="right" id="close">Close</button></div>
+  <p>From a Git checkout of the resource-check PR, install the project dependencies once, then compare upstream and the resource check on your machine.</p>
+  <pre>julia --project=. -e 'using Pkg; Pkg.instantiate()'
+julia --project=. bench/speedups/fcc/run.jl --quick</pre>
+  <p>For all eight jobs and all four versions, fetch the codec revision once. The runner reads local Git objects without switching branches.</p>
+  <pre>git fetch https://github.com/glwhart/Enumlib.jl.git refs/pull/6/head
+julia --project=. bench/speedups/fcc/run.jl --all</pre>
+  <p>Julia opens a new live report. The completed HTML file contains your own results. The preview shipped with the code shows recorded Windows measurements.</p>
+</dialog>
+<script>
+// Recorded reference only. The runner replaces initial with an independent local run.
+const initial = null;
+const jobs = [[2,4,5,"a3020b694f4931d2"],[2,8,94,"b5b5635f3611f6c9"],[2,12,1552,"5f7262b490706b39"],[2,14,3610,"ce483cd8c2112981"],[2,16,18425,"255f9a652898211a"],[2,18,75498,"1c9f48419ff84c5e"],[3,9,1061,"43240cc06dd0a87"],[3,12,47126,"d5403d9fa5140531"]];
+const recorded = {jobs:[1,2,3,4,5,6,7,8], rounds:5, julia:'1.13.5', status:'recorded', samples:[
+  [
+    [9.162,3.029,3.138,3.172,3.209],
+    [57.712,56.129,54.872,54.727,60.129],
+    [283.674,304.231,236.826,234.718,299.433],
+    [181.672,143.806,197.746,212.686,190.484],
+    [1614.336,1585.765,1613.457,1577.039,1659.84],
+    [2627.359,2599.32,2626.535,2706.55,2632.162],
+    [62.354,49.918,52.895,51.973,84.657],
+    [1132.601,1128.633,1166.937,1199.132,1102.606]
+  ],
+  [
+    [10.846,2.815,2.212,2.683,2.781],
+    [11.672,12.102,10.251,12.2,12.586],
+    [37.442,38.574,36.942,41.672,84.501],
+    [53.396,50.999,48.574,53.655,48.154],
+    [499.457,541.981,540.053,567.013,486.526],
+    [1863.032,1884.199,1811.212,1861.685,1791.594],
+    [14.512,14.438,13.745,11.682,13.089],
+    [671.788,621.853,696.053,681.911,620.049]
+  ],
+  [
+    [9.344,3.333,2.967,3.277,3.159],
+    [70.226,54.253,62.593,54.638,53.082],
+    [267.269,248.2,254.098,256.687,252.772],
+    [115.462,130.825,139.107,137.735,138.759],
+    [1236.044,1233.976,1206.784,1217.899,1208.122],
+    [1196.08,1188.263,1207.22,1184.474,1200.553],
+    [46.771,60.066,45.804,45.523,45.931],
+    [694.24,686.554,689.946,689.456,709.274]
+  ],
+  [
+    [8.055,1.844,2.148,1.907,1.768],
+    [22.722,8.727,8.5,8.716,8.572],
+    [22.494,22.131,30.86,31.854,21.694],
+    [19.325,19.761,20.232,19.035,27.181],
+    [132.583,128.033,125.004,126.268,128.387],
+    [309.772,309.093,311.964,302.938,311.81],
+    [7.835,18.729,8.466,7.664,8.352],
+    [204.903,199.591,206.453,208.111,198.597]
+  ]
+]};
+const $ = id => document.getElementById(id);
+const names = ['Upstream','Check only','Codec only','Both changes'];
+const format = n => n.toLocaleString('en-US');
+const median = a => a.length ? [...a].sort((x,y)=>x-y)[Math.floor(a.length/2)] : 0;
+const times = n => n ? n.toFixed(2) : '—';
+let data = initial || recorded;
+const selector = $('variant');
+while (selector.options.length >= data.samples.length) selector.remove(selector.options.length-1);
+selector.value = data.status==='running' ? Math.max(1,data.variant-1) : data.samples.length-1;
+for (const j of data.jobs) {
+  const [k,n,count] = jobs[j-1];
+  const row = $('rows').insertRow();
+  row.innerHTML = '<td>'+(k===2?'Binary ':'Ternary ')+n+'</td><td class="counts">'+format(count)+'</td>'+
+    '<td></td><td class="chart"><span><i class="base"></i></span><span><i class="test"></i></span></td><td></td><td></td>';
+}
+function update(next) {
+  if (next.status==='running' && data.variant !== next.variant && next.variant>1) selector.value=next.variant-1;
+  data = next;
+  const {samples,rounds,status,verified,variant} = data;
+  const idx = +selector.value, indices = data.jobs.map(j=>j-1);
+  const active = status==='running', failed = status==='failed';
+  const size = indices.length*(rounds+1), total=size*samples.length;
+  $('mode').textContent = ({running:'●  Live run',complete:'✓  Local run',recorded:'Recorded run',failed:'Run stopped'})[status];
+  $('progress').hidden = !active && !failed;
+  if (active || failed) {
+    const done = verified - (variant-1)*size, round = Math.floor(done/indices.length);
+    $('phase').textContent = failed ? 'Stopped · see Julia for the error' : names[variant-1]+' · '+
+      (done===size?'Verified':round===0?'Compiling and warming up':'Round '+round+' of '+rounds);
+    $('counter').textContent = verified+' / '+total+' calls verified';
+    $('meter').max=total; $('meter').value=verified;
+  }
+  $('save').disabled = active || failed;
+  $('runtime').textContent = 'Julia '+data.julia+(status==='recorded'?' · Windows · znver2':' · Local measurements');
+  $('target').textContent = names[idx];
+  $('structures').textContent = format(indices.reduce((s,j)=>s+jobs[j][2],0));
+  $('rounds').textContent = indices.length+' jobs · '+rounds+(rounds===1?' timed round':' timed rounds');
+  $('batchLabel').textContent = rounds===1?'Batch time · quick run':'Median batch time';
+  $('comparison').textContent = 'Upstream → '+names[idx];
+  let checked = 0;
+  indices.forEach((j,i)=>{
+    const cells = $('rows').rows[i].cells;
+    const [a,b] = [0,idx].map(id=>median(samples[id][j]));
+    const done = [0,idx].every(id=>samples[id][j].length===rounds);
+    const scale = Math.max(a,b,1e-10);
+    cells[2].textContent = times(a); cells[4].textContent = times(b);
+    cells[3].querySelector('.base').style.width = 100*a/scale+'%';
+    cells[3].querySelector('.test').style.width = 100*b/scale+'%';
+    cells[5].textContent = done?(a/b).toFixed(2)+'×':b?samples[idx][j].length+'/'+rounds:'—';
+    cells[5].classList.toggle('under',a<b);
+    if (done) checked++;
+  });
+  const ready = checked===indices.length && !failed;
+  $('verified').textContent = (ready?'✓ ':'')+checked+' / '+indices.length+(ready?' checksums matched':' jobs complete');
+  function batch(id) {
+    return median(Array.from({length:rounds},(_,r)=>indices.reduce((s,j)=>s+samples[id][j][r],0)));
+  }
+  const a=batch(0), b=batch(idx);
+  $('gain').textContent = ready?(a/b).toFixed(2)+'×':'—';
+  $('saving').textContent = ready?Math.abs(100-100*b/a).toFixed(1)+'% '+(a>=b?'less':'more')+' time':'Awaiting results';
+  const elapsed = t => t>1000?(t/1000).toFixed(3)+' s':t.toFixed(1)+' ms';
+  $('duration').textContent = ready?elapsed(a)+' → '+elapsed(b):'—';
+}
+selector.onchange = () => update(data);
+$('how').onclick = () => document.querySelector('dialog').showModal();
+$('close').onclick = () => document.querySelector('dialog').close();
+$('save').onclick = () => {
+  const csv=['variant,species,volume,structures,ordered_fnv1a_hex,round,milliseconds'];
+  data.samples.forEach((rows,id)=>data.jobs.forEach(j=>rows[j-1].forEach((ms,r)=>{
+    csv.push([names[id],...jobs[j-1],r+1,ms].join(','));
+  })));
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([csv.join('\n')],{type:'text/csv'}));
+  link.download='fcc-'+data.status+'.csv'; link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+function poll() {
+  if (data.status!=='running') return;
+  const script=document.createElement('script');
+  script.onload=script.onerror=()=>{ script.remove(); setTimeout(poll,600); };
+  script.src='state.js?t='+Date.now(); document.head.append(script);
+}
+update(data);
+poll();
+</script>
+</html>
