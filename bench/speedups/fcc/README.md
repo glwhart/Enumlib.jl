@@ -2,7 +2,18 @@
 
 [Andrew Cakebread](mailto:acakebread@massivehadron.com) · [Permuradix](https://github.com/acakebread/Permuradix) · [Massive Hadron](https://massivehadron.com)
 
-Open [index.html](index.html) locally to explore the recorded runs, switch implementations and export all 160 samples. To measure your machine, use Julia and Git from the root of this PR checkout. The runner opens a new browser report and prints its path. Each job updates the bars after the output passes its checksum.
+Open [index.html](index.html) locally to play the recorded benchmark immediately. No Julia installation or dependency setup is needed for the replay. Press **Play benchmark** to watch all four versions progress, then switch implementations or export all 160 samples. To measure your own machine, use Julia and Git from the root of this PR checkout. The runner opens a new browser report and prints its path. Each job updates the bars after the output passes its checksum.
+
+To test the exact GitHub PR version, use:
+
+```sh
+git clone https://github.com/acakebread/Enumlib.jl.git
+cd Enumlib.jl
+git fetch origin pull/7/head:pr7
+git switch pr7
+```
+
+Then double-click `bench/speedups/fcc/index.html`. The recorded replay works directly from the checkout.
 
 ## Quick run
 
@@ -35,7 +46,7 @@ Each variant runs in a separate single-threaded Julia process with the same proj
 | Codec only | 3,608.5 ms | 1.65× |
 | Both changes | 707.9 ms | 8.43× |
 
-![Recorded eight-job comparison with both changes](preview.png)
+![Playable eight-job comparison with both changes](preview.png)
 
 All versions returned 147,371 structures across six equal-composition binary and two ternary jobs. The combined speedups at binary volumes 12 and 16 were **12.61×** and **12.60×**. The recorded runs used Julia 1.13.5 on Windows with one thread on a `znver2` CPU. They used separate checked-out projects and the same [batch script](https://github.com/acakebread/Permuradix/blob/382a006/submissions/Enumlib.jl/default_batch.jl). The live runner uses the same workloads and timing boundaries with temporary source trees. It computes the batch median from complete rounds. Workload mix and machine affect the results.
 
