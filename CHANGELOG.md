@@ -6,7 +6,7 @@ All notable changes to Enumlib.jl. SemVer commitment begins with v0.2.0 (Phase 1
 
 ### Performance
 
-- **The multinomial hash and unhash used by `:multinomial` and `:multinomial_restricted` allocate less and look up binomial coefficients in a table.** The crossing-out loop reused buffers, recovered inverse-colex positions from the previous choice, and kept every rank unchanged. Output is unchanged.
+- **Faster `multinomial_hash` and `multinomial_unhash` with the same ranks.** Both use a shared table of small binomial coefficients. The inverse writes each color in one backward pass. The `:multinomial` and `:multinomial_restricted` loops reuse a buffer for symmetry images.
 
 ## v0.6.0 — 2026-12-03
 
