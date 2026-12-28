@@ -167,6 +167,18 @@ using Enumlib
                                                          memory_budget = 1)
     end
 
+    @testset "fixed concentration still enforces the exact budget boundary" begin
+        p = ParentLattice([0.0 0.5 0.5; 0.5 0.0 0.5; 0.5 0.5 0.0])
+        sites = Sites(p, [0, 1])
+        opts = (; supercells = VolumeRange(8:8), concentration = Concentration([1//2, 1//2]))
+        estimate = estimate_cost(p, sites; opts...)
+        @test estimate.total_count == 94
+        budget = estimate.peak_memory_bytes
+        @test_throws EnumerationTooLargeError enumerate_structures(p, sites; opts...,
+                                                                   memory_budget = budget - 1)
+        @test length(enumerate_structures(p, sites; opts..., memory_budget = budget)) == 94
+    end
+
     # ---- Real-world gate firing: the default budget protects against a
     # case that would otherwise allocate hundreds of GiB.
     # v0.2-polish item from `docs/notes/v0.2-plan.md` line 444. The previous

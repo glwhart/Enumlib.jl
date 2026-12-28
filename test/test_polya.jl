@@ -101,6 +101,41 @@ using Enumlib
         @test length(cache) == length(unique(diags)) < length(scs)
     end
 
+    @testset "fixed counts depend on multiplicities and unordered orbit sizes" begin
+        c4 = [[1,2,3,4], [2,3,4,1], [3,4,1,2], [4,1,2,3]]
+        fixed_cache = Enumlib.Polya.FixedCountCache()
+        target = [2, 2]
+        @test polya_count(c4, target; fixed_cache) == 2
+        # Four rotations, but the two quarter turns have the same cycle type.
+        @test length(fixed_cache[target]) == 3
+        @test aperiodic_orbit_count(c4, (1,1,4), target; fixed_cache) == 1
+        @test length(fixed_cache[target]) == 3
+
+        # A three-cycle and a fixed point have two orbits, just like the
+        # half turn, but cannot fix a 2:2 coloring. Relabeling changes nothing.
+        for group in ([[1,2,3,4], [2,3,1,4], [3,1,2,4]],
+                      [[1,2,3,4], [1,3,4,2], [1,4,2,3]])
+            @test aperiodic_orbit_count(group, (1,1,1), target; fixed_cache) == 2
+        end
+        @test length(fixed_cache[target]) == 4
+        @test fixed_cache[target][[3,1]] == 0
+        @test fixed_cache[target][[2,2]] == 2
+
+        target .= [1, 3]
+        @test polya_count(c4, target; fixed_cache) == 1
+        @test polya_count(c4, Int32[2, 2]; fixed_cache) == 2
+        @test length(fixed_cache) == 2
+    end
+
+    @testset "equal-size orbits reduce to a multinomial" begin
+        id = collect(1:6)
+        swapped = [2,1,4,3,6,5]
+        # (90 + 6) / 2 if all counts are even, (60 + 0) / 2 otherwise.
+        @test polya_count([id, swapped], [2,2,2]) == 48
+        @test polya_count([id, swapped], [3,2,1]) == 30
+        @test polya_count([collect(1:70)], [35,35]) == binomial(big(70), 35)
+    end
+
     # ---- count_inequivalent against locked enumerate(...) reference values ----
     # The strongest cross-validation: every count_inequivalent must match
     # length(enumerate(...)) at the chunk-5/6/6.2 locked references, on both
@@ -212,6 +247,16 @@ using Enumlib
                                                   concentration = cr,
                                                   breakdown = true)
         @test sum(c for (_, c) in ic_cr.by_concentration) == ic_cr.total
+
+        # Partition and volume breakdowns agree with individual fixed targets.
+        for include_superperiodic in (false, true)
+            options = (; supercells = VolumeRange(4:8), include_superperiodic)
+            ranged = count_inequivalent(parent, sites; options..., concentration = cr,
+                                         breakdown = true)
+            for (c, count) in ranged.by_concentration
+                @test count_inequivalent(parent, sites; options..., concentration = c) == count
+            end
+        end
     end
 
     # ---- Polya identity matching enumerate's identity test ----
