@@ -351,6 +351,27 @@ using Enumlib
         end
     end
 
+    @testset "Multinomial rank compatibility" begin
+        # Zero-based positions 1 and 3 give 1 + 3. The next color is at
+        # ordinal 1 in the two remaining slots, contributing another 6.
+        for (mults, word) in (([2, 1, 1], Int8[2, 0, 1, 0]),
+                              (Int32[2, 0, 1, 1], Int8[3, 0, 2, 0]))
+            @test multinomial_hash(word, mults) == 10
+            @test multinomial_unhash(10, mults) == word
+        end
+
+        # Exercise the largest complete Pascal row and larger sparse cases
+        # where central coefficients would overflow but the ranks still fit.
+        n = Sys.WORD_SIZE == 64 ? 66 : 33
+        for mults in ([n ÷ 2, n - n ÷ 2], [2, 68], [68, 2], [0, 70, 0])
+            last_id = Int(multinomial_count(mults) - 1)
+            word = Int8[i - 1 for i in reverse(eachindex(mults)) for _ in 1:mults[i]]
+            @test multinomial_hash(word, mults) == last_id
+            @test multinomial_unhash(last_id, mults) == word
+            @test multinomial_unhash(0, mults) == reverse(word)
+        end
+    end
+
     @testset "multinomial_hash range and consistency" begin
         # All hash values should fall in [0, C-1] and be distinct.
         mults = [3, 3]

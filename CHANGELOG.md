@@ -2,6 +2,12 @@
 
 All notable changes to Enumlib.jl. SemVer commitment begins with v0.2.0 (Phase 12 lock in `docs/notes/v0.2-plan.md`).
 
+## Unreleased
+
+### Performance
+
+- **Faster `multinomial_hash` and `multinomial_unhash` with the same ranks.** Both use a shared table of small binomial coefficients. The inverse writes each color in one backward pass. The `:multinomial` and `:multinomial_restricted` loops reuse a buffer for symmetry images.
+
 ## v0.6.0 — 2026-12-03
 
 ### Performance

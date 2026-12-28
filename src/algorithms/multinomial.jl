@@ -1,4 +1,6 @@
 # The multinomial-hash algorithm — Hart-Nelson-Forcade 2012.
+# Shared binomial table and single-pass inverse colex implementation
+# contributed by Andrew Cakebread (Permuradix, https://massivehadron.com).
 #
 # Hashes labelings of a fixed-multiplicity multiset into ranks in [0, C-1] where
 # C = multinomial(n; a_1, ..., a_k). The crossing-out algorithm uses this hash
@@ -47,6 +49,28 @@ function multinomial_count(multiplicities::AbstractVector{<:Integer})::BigInt
     return result
 end
 
+# Read-only after module initialization. The central coefficients of row
+# 66 (33 on 32-bit systems) still fit in Int. Larger sparse problems can
+# have small ranks too, so compute those coefficients on demand.
+const _MULTINOMIAL_BINOM = let n = Sys.WORD_SIZE == 64 ? 66 : 33
+    table = zeros(Int, n + 1, n + 1)
+    for m in 0:n
+        table[m + 1, 1] = 1
+        for j in 1:m
+            table[m + 1, j + 1] = table[m, j] + table[m, j + 1]
+        end
+    end
+    table
+end
+
+@inline function _multinomial_C(m::Int, j::Int)
+    0 <= j <= m || return 0
+    if m < size(_MULTINOMIAL_BINOM, 1)
+        return @inbounds _MULTINOMIAL_BINOM[m + 1, j + 1]
+    end
+    return binomial(m, j)
+end
+
 """
     multinomial_hash(coloring::AbstractVector{<:Integer},
                      multiplicities::AbstractVector{<:Integer}) -> Int
@@ -78,41 +102,42 @@ julia> multinomial_hash(Int8[1, 1, 0, 0], [2, 2])
 function multinomial_hash(coloring::AbstractVector{<:Integer},
                           multiplicities::AbstractVector{<:Integer})
     n = length(coloring)
-    k = length(multiplicities)
     sum(multiplicities) == n ||
         throw(DimensionMismatch("sum(multiplicities) = $(sum(multiplicities)) ≠ length(coloring) = $n"))
+    return _multinomial_hash(coloring, multiplicities)
+end
 
+function _multinomial_hash(coloring::AbstractVector{<:Integer},
+                           multiplicities::AbstractVector{<:Integer})
+    n = length(coloring)
+    k = length(multiplicities)
     y = 0
     P = 1                               # running product of C_j for j < i
     n_remaining = n
-    filled = falses(n)                  # positions already assigned to colors 0..i-2
 
     # Process colors 0, 1, ..., k-2. Color k-1 is determined by what's left.
     for i in 0:k-2
-        a_i = multiplicities[i+1]       # 1-indexed multiplicities; 0-indexed colors
+        a_i = Int(multiplicities[i+1])
         if a_i == 0
             # No positions for this color; x_i = 0, C_i = 1 (degenerate). Skip.
             continue
         end
 
-        # Compute x_i = colex rank of color i's positions among the unfilled slots.
-        # Walk through the unfilled slots in order, numbering them 0, 1, 2, ...;
-        # when we see a position whose color is i, accumulate its contribution to
-        # the colex rank.
+        # Earlier colors occupy exactly the slots whose labels are below i.
+        # Count the rest from zero to get the colex positions for this color.
         x_i = 0
         slot_idx = 0      # 0-indexed position among unfilled slots
         m_i = 0           # number of color-i positions seen so far (1-indexed for colex)
-        for pos in 1:n
-            filled[pos] && continue
-            if coloring[pos] == i
+        for label in coloring
+            label < i && continue
+            if label == i
                 m_i += 1
-                x_i += binomial(slot_idx, m_i)
-                filled[pos] = true
+                x_i += _multinomial_C(slot_idx, m_i)
             end
             slot_idx += 1
         end
 
-        C_i = binomial(n_remaining, a_i)
+        C_i = _multinomial_C(n_remaining, a_i)
         y += x_i * P
         P *= C_i
         n_remaining -= a_i
@@ -148,54 +173,44 @@ julia> multinomial_unhash(0, [2, 2])   # the lex-smallest coloring at this multi
 """
 function multinomial_unhash(idx::Integer, multiplicities::AbstractVector{<:Integer})
     n = sum(multiplicities)
+    coloring = Vector{Int8}(undef, n)
+    return _multinomial_unhash!(coloring, idx, multiplicities)
+end
+
+function _multinomial_unhash!(coloring::AbstractVector{Int8}, idx::Integer,
+                              multiplicities::AbstractVector{<:Integer})
+    n = length(coloring)
     k = length(multiplicities)
-    coloring = fill(Int8(k - 1), n)         # default-fill with last color
-    filled = falses(n)
+    free = Int8(k - 1)  # Unassigned slots belong to the last color by default.
+    fill!(coloring, free)
     n_remaining = n
     idx_remaining = Int(idx)
 
     for i in 0:k-2
-        a_i = multiplicities[i+1]
+        a_i = Int(multiplicities[i+1])
         if a_i == 0
             continue
         end
 
-        C_i = binomial(n_remaining, a_i)
+        C_i = _multinomial_C(n_remaining, a_i)
         # x_i is the rank of color-i's position-set within the unfilled slots.
         # Mixed-radix decode: x_i is the "innermost" remaining digit for this layer.
-        x_i = idx_remaining % C_i
-        idx_remaining = div(idx_remaining, C_i)
+        idx_remaining, x_remaining = divrem(idx_remaining, C_i)
 
-        # Inverse colex: given rank x_i and target count a_i (in n_remaining slots),
-        # find the corresponding subset of unfilled slot indices. Greedy:
-        # for j = a_i, a_i-1, ..., 1, find the largest c with binomial(c, j) <= x_i,
-        # set c as the j-th position, subtract binomial(c, j).
-        positions_in_unfilled = Int[]
-        x_remaining = x_i
-        for j in a_i:-1:1
-            c = j - 1
-            while binomial(c + 1, j) <= x_remaining
-                c += 1
-            end
-            push!(positions_in_unfilled, c)
-            x_remaining -= binomial(c, j)
-        end
-
-        # Translate slot-indices to absolute positions and mark as filled with color i.
-        # `positions_in_unfilled` was built in reverse order (j: a_i down to 1); each
-        # entry is a 0-indexed slot in the unfilled-slot enumeration. Walk the unfilled
-        # positions in order and pick the matching ones.
-        target_slots = sort(positions_in_unfilled)  # ascending 0-indexed slot indices
-        slot_idx = 0
-        next_target = 1
-        for pos in 1:n
-            filled[pos] && continue
-            if next_target <= length(target_slots) && slot_idx == target_slots[next_target]
-                coloring[pos] = Int8(i)
-                filled[pos] = true
-                next_target += 1
-            end
-            slot_idx += 1
+        # Inverse colex picks the largest free ordinal c with C(c,j) <= x.
+        # Each subsequent ordinal is smaller, so one backward pass through
+        # the output finds and writes all positions of this color.
+        c = n_remaining
+        j = a_i
+        for pos in n:-1:1
+            coloring[pos] == free || continue
+            c -= 1
+            term = _multinomial_C(c, j)
+            term > x_remaining && continue
+            coloring[pos] = Int8(i)
+            x_remaining -= term
+            j -= 1
+            j == 0 && break
         end
 
         n_remaining -= a_i
@@ -223,17 +238,22 @@ function getUniqueColorings_multinomial(perm_group, multiplicities::AbstractVect
             "needs the recursive-stabilizer (Morgan 2017) algorithm, planned for chunk 8."))
     C_int = Int(C)
 
+    n = sum(multiplicities)
+    permuted = Vector{Int8}(undef, n)
+
     visited = trues(C_int)
     survivors = Vector{Int8}[]
     for idx in 0:C_int-1
         visited[idx + 1] || continue
-        coloring = multinomial_unhash(idx, multiplicities)
+        coloring = _multinomial_unhash!(Vector{Int8}(undef, n), idx, multiplicities)
         push!(survivors, coloring)
 
         # Cross out symmetry-equivalent labelings (including the labeling itself).
         for g in perm_group
-            permuted = coloring[g]
-            j = multinomial_hash(permuted, multiplicities)
+            for i in 1:n
+                permuted[i] = coloring[g[i]]
+            end
+            j = _multinomial_hash(permuted, multiplicities)
             visited[j + 1] = false
         end
     end

@@ -1,4 +1,6 @@
 # Multinomial-restricted algorithm — Hart-Forcade 2012 §A.1 (chunk 6.5a).
+# Buffer reuse in the crossing-out loop contributed by Andrew Cakebread
+# (Permuradix, https://massivehadron.com).
 #
 # Fixed-concentration enumeration with per-site `allowed_labels` (Regime C).
 # Same machinery as chunk 6's `:multinomial`, with a site-mask filter that
@@ -53,11 +55,14 @@ function getUniqueColorings_multinomial_restricted(perm_group,
             "`algorithm = :recursive_stabilizer`."))
     C_int = Int(C)
 
+    coloring = Vector{Int8}(undef, n)
+    permuted = Vector{Int8}(undef, n)
+
     visited = trues(C_int)
     survivors = Vector{Int8}[]
     for idx in 0:C_int-1
         visited[idx + 1] || continue
-        coloring = multinomial_unhash(idx, multiplicities)
+        _multinomial_unhash!(coloring, idx, multiplicities)
 
         # Site-mask filter: this bitmap slot corresponds to a coloring that
         # may or may not respect the per-position allowed_labels. If it
@@ -71,12 +76,14 @@ function getUniqueColorings_multinomial_restricted(perm_group,
             continue
         end
 
-        push!(survivors, coloring)
+        push!(survivors, copy(coloring))
 
         # Cross out symmetry-equivalent labelings (including the labeling itself).
         for g in perm_group
-            permuted = coloring[g]
-            j = multinomial_hash(permuted, multiplicities)
+            for i in 1:n
+                permuted[i] = coloring[g[i]]
+            end
+            j = _multinomial_hash(permuted, multiplicities)
             visited[j + 1] = false
         end
     end
