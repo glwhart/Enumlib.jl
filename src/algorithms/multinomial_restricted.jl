@@ -53,11 +53,17 @@ function getUniqueColorings_multinomial_restricted(perm_group,
             "`algorithm = :recursive_stabilizer`."))
     C_int = Int(C)
 
+    binom = _multinomial_binom_table(n)
+    filled = falses(n)
+    slots = Vector{Int}(undef, n)
+    coloring = Vector{Int8}(undef, n)
+    permuted = Vector{Int8}(undef, n)
+
     visited = trues(C_int)
     survivors = Vector{Int8}[]
     for idx in 0:C_int-1
         visited[idx + 1] || continue
-        coloring = multinomial_unhash(idx, multiplicities)
+        _multinomial_unhash!(coloring, idx, multiplicities, binom, filled, slots)
 
         # Site-mask filter: this bitmap slot corresponds to a coloring that
         # may or may not respect the per-position allowed_labels. If it
@@ -71,12 +77,14 @@ function getUniqueColorings_multinomial_restricted(perm_group,
             continue
         end
 
-        push!(survivors, coloring)
+        push!(survivors, copy(coloring))
 
         # Cross out symmetry-equivalent labelings (including the labeling itself).
         for g in perm_group
-            permuted = coloring[g]
-            j = multinomial_hash(permuted, multiplicities)
+            @inbounds for i in 1:n
+                permuted[i] = coloring[g[i]]
+            end
+            j = _multinomial_hash(permuted, multiplicities, binom, filled)
             visited[j + 1] = false
         end
     end

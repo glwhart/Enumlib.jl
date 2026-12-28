@@ -2,6 +2,12 @@
 
 All notable changes to Enumlib.jl. SemVer commitment begins with v0.2.0 (Phase 12 lock in `docs/notes/v0.2-plan.md`).
 
+## Unreleased
+
+### Performance
+
+- **The multinomial hash and unhash used by `:multinomial` and `:multinomial_restricted` allocate less and look up binomial coefficients in a table.** The crossing-out loop reused buffers, recovered inverse-colex positions from the previous choice, and kept every rank unchanged. Output is unchanged.
+
 ## v0.6.0 — 2026-12-03
 
 ### Performance
